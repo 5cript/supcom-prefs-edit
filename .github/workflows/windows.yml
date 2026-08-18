@@ -16,6 +16,10 @@ jobs:
   windows-msys2:
     runs-on: windows-latest
 
+    # Needed by the release step; the rest of the job only reads.
+    permissions:
+      contents: write
+
     defaults:
       run:
         shell: msys2 {0}
@@ -44,6 +48,14 @@ jobs:
             mingw-w64-clang-x86_64-pkgconf
             mingw-w64-clang-x86_64-python
             mingw-w64-clang-x86_64-lua
+            mingw-w64-clang-x86_64-boost
+            mingw-w64-clang-x86_64-openssl
+            mingw-w64-clang-x86_64-crypto++
+            mingw-w64-clang-x86_64-cppwinrt
+            mingw-w64-clang-x86_64-zlib
+            mingw-w64-clang-x86_64-bzip2
+            mingw-w64-clang-x86_64-zstd
+            mingw-w64-clang-x86_64-xz
 
       - name: Workspace path fixup
         run: |
@@ -95,3 +107,13 @@ jobs:
           name: supcom-prefs-edit-windows-x86_64-${{ env.VERSION }}
           path: dist/supcom-prefs-edit-windows-x86_64-${{ env.VERSION }}.zip
           if-no-files-found: error
+
+      # Creates the release on the first job to get here and only attaches an
+      # asset on the second, so the Archlinux job racing this one is harmless.
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/supcom-prefs-edit-windows-x86_64-${{ env.VERSION }}.zip
+          fail_on_unmatched_files: true
+          generate_release_notes: true

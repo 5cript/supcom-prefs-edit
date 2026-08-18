@@ -18,6 +18,10 @@ jobs:
     container:
       image: archlinux:base-devel
 
+    # Needed by the release step; the rest of the job only reads.
+    permissions:
+      contents: write
+
     steps:
       - name: Install dependencies
         run: |
@@ -35,7 +39,15 @@ jobs:
             nodejs \
             pkgconf \
             lua54 \
-            webkitgtk-6.0
+            webkitgtk-6.0 \
+            boost \
+            boost-libs \
+            openssl \
+            crypto++ \
+            zlib \
+            bzip2 \
+            zstd \
+            xz
 
       - uses: actions/checkout@v6
         with:
@@ -88,3 +100,13 @@ jobs:
           name: supcom-prefs-edit-linux-x86_64-${{ env.VERSION }}
           path: dist/supcom-prefs-edit-linux-x86_64-${{ env.VERSION }}.tar.gz
           if-no-files-found: error
+
+      # Creates the release on the first job to get here and only attaches an
+      # asset on the second, so the Windows job racing this one is harmless.
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/supcom-prefs-edit-linux-x86_64-${{ env.VERSION }}.tar.gz
+          fail_on_unmatched_files: true
+          generate_release_notes: true
