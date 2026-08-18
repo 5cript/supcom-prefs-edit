@@ -19,7 +19,7 @@ find_package(nlohmann_json REQUIRED)
 target_link_libraries(spe-backend PUBLIC
     sol2::sol2
     glaze::glaze
-    PkgConfig::LUA
+    spe-lua
     spe-shared
     nlohmann_json::nlohmann_json
 )
