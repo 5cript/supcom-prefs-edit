@@ -1,0 +1,8 @@
+/build/
+/install/
+/dist/
+compile_commands.json
+.claude/settings.local.json
+
+# Backups the tool itself writes next to a prefs file.
+*.bak.*

@@ -1,0 +1,90 @@
+name: Archlinux
+
+on:
+  push:
+    tags:
+      - "v*"
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+env:
+  BUILD_TYPE: Release
+  BUILD_DIR: build/clang_release
+
+jobs:
+  archlinux:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+
+    steps:
+      - name: Install dependencies
+        run: |
+          pacman -Syu --noconfirm
+          pacman -S --noconfirm \
+            cmake \
+            ninja \
+            clang \
+            lld \
+            git \
+            zip \
+            tar \
+            curl \
+            python \
+            nodejs \
+            pkgconf \
+            lua54 \
+            webkitgtk-6.0
+
+      - uses: actions/checkout@v6
+        with:
+          fetch-tags: true
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Resolve version
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          else
+            echo "VERSION=dev-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          fi
+
+      - name: Configure CMake
+        run: |
+          git config --global --add safe.directory "$(pwd)"
+          cmake \
+            -B "${{ env.BUILD_DIR }}" \
+            -G Ninja \
+            -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} \
+            -DCMAKE_C_COMPILER=clang \
+            -DCMAKE_CXX_COMPILER=clang++ \
+            -DCMAKE_LINKER=lld \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+            -DSPE_BUILD_TESTS=ON
+
+      - name: Build
+        run: |
+          cmake --build "${{ env.BUILD_DIR }}" --config "${{ env.BUILD_TYPE }}"
+
+      - name: Run tests
+        run: |
+          ctest \
+            --test-dir "${{ env.BUILD_DIR }}" \
+            --build-config "${{ env.BUILD_TYPE }}" \
+            --output-on-failure
+
+      - name: Package
+        run: |
+          bash scripts/package.sh "${{ env.BUILD_DIR }}" "${{ env.VERSION }}" dist
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: supcom-prefs-edit-linux-x86_64-${{ env.VERSION }}
+          path: dist/supcom-prefs-edit-linux-x86_64-${{ env.VERSION }}.tar.gz
+          if-no-files-found: error

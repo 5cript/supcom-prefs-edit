@@ -1,0 +1,14 @@
+{
+    "description": "Supreme Commander Game.prefs diff/sync tool",
+    "name": "supcom-prefs-edit",
+    "version": "0.1.0",
+    "devDependencies": {
+        "parcel": "^2.9.1",
+        "parcel-reporter-static-files-copy": "^1.5.0"
+    },
+    "staticFiles": {
+        "staticPath": "static/assets",
+        "staticOutPath": "assets",
+        "distDir": "../bin"
+    }
+}

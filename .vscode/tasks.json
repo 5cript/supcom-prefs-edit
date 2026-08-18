@@ -1,0 +1,145 @@
+{
+    "version": "2.0.0",
+    "options": {
+        "cwd": "${workspaceFolder}"
+    },
+    "tasks": [
+        {
+            "label": "configure_debug",
+            "command": "cmake",
+            "args": [
+                "-G", "Ninja",
+                "-DCMAKE_BUILD_TYPE=Debug",
+                "-DCMAKE_C_COMPILER=gcc",
+                "-DCMAKE_CXX_COMPILER=g++",
+                "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+                "-B", "build/gcc_debug",
+                "-S", "."
+            ],
+            "type": "shell",
+            "problemMatcher": []
+        },
+        {
+            "label": "build_debug",
+            "detail": "Build the GUI app (also builds the WASM frontend via emscripten).",
+            "command": "cmake",
+            "dependsOn": "configure_debug",
+            "type": "shell",
+            "args": [
+                "--build", "build/gcc_debug",
+                "--target", "supcom-prefs-edit",
+                "--parallel"
+            ],
+            "presentation": {
+                "reveal": "always"
+            },
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "build_cli",
+            "detail": "Build only the native CLI (fast: no WASM frontend build).",
+            "command": "cmake",
+            "dependsOn": "configure_debug",
+            "type": "shell",
+            "args": [
+                "--build", "build/gcc_debug",
+                "--target", "spe-cli",
+                "--parallel"
+            ],
+            "presentation": {
+                "reveal": "always"
+            },
+            "group": "build",
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "configure_release",
+            "command": "cmake",
+            "args": [
+                "-G", "Ninja",
+                "-DCMAKE_BUILD_TYPE=Release",
+                "-DCMAKE_C_COMPILER=gcc",
+                "-DCMAKE_CXX_COMPILER=g++",
+                "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+                "-B", "build/gcc_release",
+                "-S", "."
+            ],
+            "type": "shell",
+            "problemMatcher": []
+        },
+        {
+            "label": "build_release",
+            "command": "cmake",
+            "dependsOn": "configure_release",
+            "type": "shell",
+            "args": [
+                "--build", "build/gcc_release",
+                "--target", "supcom-prefs-edit",
+                "--parallel"
+            ],
+            "presentation": {
+                "reveal": "always"
+            },
+            "group": "build",
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "build_tests",
+            "detail": "Build the native unit tests (fast: no WASM frontend build).",
+            "command": "cmake",
+            "dependsOn": "configure_debug",
+            "type": "shell",
+            "args": [
+                "--build", "build/gcc_debug",
+                "--target", "spe-tests",
+                "--parallel"
+            ],
+            "presentation": {
+                "reveal": "always"
+            },
+            "group": "test",
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "run_tests",
+            "detail": "Build and run the unit tests via ctest.",
+            "command": "ctest",
+            "dependsOn": "build_tests",
+            "type": "shell",
+            "args": [
+                "--test-dir", "build/gcc_debug",
+                "--output-on-failure"
+            ],
+            "presentation": {
+                "reveal": "always"
+            },
+            "group": {
+                "kind": "test",
+                "isDefault": true
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "clean",
+            "command": "cmake",
+            "type": "shell",
+            "args": [
+                "--build", "build/gcc_debug",
+                "--target", "clean"
+            ],
+            "problemMatcher": []
+        }
+    ]
+}

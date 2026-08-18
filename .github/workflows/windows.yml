@@ -1,0 +1,97 @@
+name: Windows
+
+on:
+  push:
+    tags:
+      - "v*"
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+env:
+  BUILD_TYPE: Release
+  BUILD_DIR: build/clang_release
+
+jobs:
+  windows-msys2:
+    runs-on: windows-latest
+
+    defaults:
+      run:
+        shell: msys2 {0}
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-tags: true
+          fetch-depth: 0
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          path-type: inherit
+          msystem: clang64
+          release: true
+          install: >-
+            make
+            git
+            zip
+            unzip
+            libcurl
+            mingw-w64-clang-x86_64-clang
+            mingw-w64-clang-x86_64-cmake
+            mingw-w64-clang-x86_64-ninja
+            mingw-w64-clang-x86_64-lld
+            mingw-w64-clang-x86_64-pkgconf
+            mingw-w64-clang-x86_64-python
+            mingw-w64-clang-x86_64-lua
+
+      - name: Workspace path fixup
+        run: |
+          echo "WSPACE=$(cygpath '${{ github.workspace }}')" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Resolve version
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          else
+            echo "VERSION=dev-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          fi
+
+      - name: Configure CMake
+        run: |
+          git config --global --add safe.directory "${{ env.WSPACE }}"
+          cmake \
+            -B "${{ env.WSPACE }}/${{ env.BUILD_DIR }}" \
+            -G Ninja \
+            -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} \
+            -DCMAKE_C_COMPILER=clang \
+            -DCMAKE_CXX_COMPILER=clang++ \
+            -DCMAKE_LINKER=lld \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+            -DSPE_BUILD_TESTS=ON
+
+      - name: Build
+        run: |
+          cmake --build "${{ env.WSPACE }}/${{ env.BUILD_DIR }}" --config "${{ env.BUILD_TYPE }}"
+
+      - name: Run tests
+        run: |
+          ctest \
+            --test-dir "${{ env.WSPACE }}/${{ env.BUILD_DIR }}" \
+            --build-config "${{ env.BUILD_TYPE }}" \
+            --output-on-failure
+
+      - name: Package
+        run: |
+          cd "${{ env.WSPACE }}" && bash scripts/package.sh "${{ env.BUILD_DIR }}" "${{ env.VERSION }}" dist
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: supcom-prefs-edit-windows-x86_64-${{ env.VERSION }}
+          path: dist/supcom-prefs-edit-windows-x86_64-${{ env.VERSION }}.zip
+          if-no-files-found: error

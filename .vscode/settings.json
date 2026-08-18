@@ -1,0 +1,7 @@
+{
+    "[cpp]": {
+        "editor.formatOnSave": true
+    },
+    "cmake.sourceDirectory": "${workspaceFolder}",
+    "cmake.buildDirectory": "${workspaceFolder}/build/gcc_debug"
+}

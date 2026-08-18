@@ -1,0 +1,85 @@
+{
+    // Uses the "Native Debug" extension (webfreak.debug) -> "gdb" type,
+    // mirroring the nui-sftp reference setup.
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "gdb",
+            "request": "launch",
+            "name": "Build & Run (GUI)",
+            "target": "${workspaceFolder}/build/gcc_debug/bin/supcom-prefs-edit",
+            "cwd": "${workspaceFolder}",
+            "preLaunchTask": "build_debug",
+            "valuesFormatting": "parseText",
+            "env": {
+                "WEBKIT_DISABLE_DMABUF_RENDERER": "1"
+            },
+            "debugger_args": [
+                "--init-eval-command", "handle SIGUSR1 nostop noprint",
+                "--init-eval-command", "handle SIGXCPU nostop noprint pass"
+            ]
+        },
+        {
+            "type": "gdb",
+            "request": "launch",
+            "name": "Run GUI (no build)",
+            "target": "${workspaceFolder}/build/gcc_debug/bin/supcom-prefs-edit",
+            "cwd": "${workspaceFolder}",
+            "valuesFormatting": "parseText",
+            "internalConsoleOptions": "openOnSessionStart",
+            "env": {
+                "WEBKIT_DISABLE_DMABUF_RENDERER": "1"
+            },
+            "debugger_args": [
+                "--init-eval-command", "handle SIGUSR1 nostop noprint",
+                "--init-eval-command", "handle SIGXCPU nostop noprint pass"
+            ]
+        },
+        {
+            "type": "gdb",
+            "request": "launch",
+            "name": "CLI: diff",
+            "target": "${workspaceFolder}/build/gcc_debug/bin/spe-cli",
+            "cwd": "${workspaceFolder}",
+            "preLaunchTask": "build_cli",
+            "valuesFormatting": "parseText"
+        },
+        {
+            "type": "gdb",
+            "request": "launch",
+            "name": "CLI: roundtrip selftest",
+            "target": "${workspaceFolder}/build/gcc_debug/bin/spe-cli",
+            "cwd": "${workspaceFolder}",
+            "preLaunchTask": "build_cli",
+            "arguments": "--selftest-roundtrip",
+            "valuesFormatting": "parseText"
+        },
+        {
+            "type": "gdb",
+            "request": "launch",
+            "name": "CLI: commit selftest",
+            "target": "${workspaceFolder}/build/gcc_debug/bin/spe-cli",
+            "cwd": "${workspaceFolder}",
+            "preLaunchTask": "build_cli",
+            "arguments": "--selftest-commit",
+            "valuesFormatting": "parseText"
+        },
+        {
+            "type": "gdb",
+            "request": "launch",
+            "name": "Debug unit tests",
+            "target": "${workspaceFolder}/build/gcc_debug/bin/spe-tests",
+            "cwd": "${workspaceFolder}",
+            "preLaunchTask": "build_tests",
+            "valuesFormatting": "parseText"
+        },
+        {
+            "type": "node-terminal",
+            "request": "launch",
+            "name": "Tests: All (ctest)",
+            "command": "ctest --test-dir build/gcc_debug --output-on-failure",
+            "cwd": "${workspaceFolder}",
+            "preLaunchTask": "build_tests"
+        }
+    ]
+}
