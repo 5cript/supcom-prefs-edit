@@ -27,6 +27,13 @@ target_link_libraries(spe-backend PUBLIC
 # --- GUI executable (native host that opens the webview window) -------------
 target_sources(${PROJECT_NAME} PRIVATE main.cpp app.cpp)
 target_link_libraries(${PROJECT_NAME} PRIVATE spe-backend nui-backend spe-shared)
+
+# nui-backend pulls in Boost.Asio, whose Winsock initializer references
+# WSAStartup/WSACleanup. Asio's usual auto-linking pragma is MSVC-only, so under
+# clang/mingw the sockets libraries have to be named explicitly.
+if (WIN32)
+    target_link_libraries(${PROJECT_NAME} PRIVATE ws2_32 mswsock)
+endif()
 set_target_properties(${PROJECT_NAME} PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )
